@@ -1,8 +1,24 @@
 [
   {
-    "name": "manter-5-mais-recentes",
+    "name": "transcription-so-a-mais-recente",
     "action": {"type": "Keep"},
-    "mostRecentVersions": {"keepCount": 5}
+    "mostRecentVersions": {
+      "packageNamePrefixes": ["transcription-worker"],
+      "keepCount": 1
+    }
+  },
+  {
+    "name": "outros-workers-5-mais-recentes",
+    "action": {"type": "Keep"},
+    "mostRecentVersions": {
+      "packageNamePrefixes": [
+        "sync-worker",
+        "ai-editor-worker",
+        "render-worker",
+        "ingest-service"
+      ],
+      "keepCount": 5
+    }
   },
   {
     "name": "apagar-sem-tag",
