@@ -1,0 +1,17 @@
+[
+  {
+    "name": "manter-5-mais-recentes",
+    "action": {"type": "Keep"},
+    "mostRecentVersions": {"keepCount": 5}
+  },
+  {
+    "name": "apagar-sem-tag",
+    "action": {"type": "Delete"},
+    "condition": {"tagState": "UNTAGGED"}
+  },
+  {
+    "name": "apagar-mais-de-7-dias",
+    "action": {"type": "Delete"},
+    "condition": {"tagState": "ANY", "olderThan": "7d"}
+  }
+]

@@ -664,6 +664,18 @@ The transcription job runs in `europe-west1`, but its image stays in the `southa
 
 Branches and pull requests are not deployed. To test a branch before merging, use that worker's `deploy.sh`. To roll back, update the job to a previous image tag (the commit SHA).
 
+
+### Image cleanup
+
+Every deploy pushes a new image, and old ones keep costing storage (the transcription image alone is several GB). `artifact-registry/cleanup-policy.json` keeps the 5 most recent versions of each image and deletes untagged images and anything older than 7 days.
+
+```bash
+./scripts/setup-artifact-cleanup.sh          # dry run: shows sizes and simulates
+./scripts/setup-artifact-cleanup.sh --apply  # turns it on
+```
+
+Deletion runs in the background and can take up to a day. `--apply` also expires Cloud Build source uploads older than 7 days.
+
 ---
 
 ## 🔮 Next Steps
