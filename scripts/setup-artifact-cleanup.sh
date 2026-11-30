@@ -5,9 +5,10 @@
 # armazenamento. A imagem do transcription-worker (CUDA + WhisperX) tem
 # vários GB, então isso cresce rápido.
 #
-# A política (artifact-registry/cleanup-policy.json) mantém as 5 versões
-# mais recentes de cada imagem (dá para voltar até 5 deploys) e apaga o
-# resto: imagens sem tag e qualquer uma com mais de 7 dias.
+# A política (artifact-registry/cleanup-policy.json) mantém só a versão mais
+# recente do transcription-worker (~8 GB cada) e as 5 mais recentes dos
+# outros workers (dá para voltar até 5 deploys). O resto é apagado: imagens
+# sem tag e qualquer uma com mais de 7 dias.
 #
 # Uso:
 #   ./scripts/setup-artifact-cleanup.sh          # dry-run: só mostra

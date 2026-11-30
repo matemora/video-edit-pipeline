@@ -667,14 +667,14 @@ Branches and pull requests are not deployed. To test a branch before merging, us
 
 ### Image cleanup
 
-Every deploy pushes a new image, and old ones keep costing storage (the transcription image alone is several GB). `artifact-registry/cleanup-policy.json` keeps the 5 most recent versions of each image and deletes untagged images and anything older than 7 days.
+Every deploy pushes a new image, and old ones keep costing storage (the transcription image alone is about 8 GB). `artifact-registry/cleanup-policy.json` keeps only the most recent `transcription-worker` image (about 8 GB each, so there is no rollback for it) and the 5 most recent versions of the other workers, and deletes untagged images and anything older than 7 days.
 
 ```bash
 ./scripts/setup-artifact-cleanup.sh          # dry run: shows sizes and simulates
 ./scripts/setup-artifact-cleanup.sh --apply  # turns it on
 ```
 
-Deletion runs in the background and can take up to a day. `--apply` also expires Cloud Build source uploads older than 7 days.
+Deletion runs in the background and can take up to a day. After changing the policy file, run `--apply` again to update it. `--apply` also expires Cloud Build source uploads older than 7 days.
 
 ---
 
