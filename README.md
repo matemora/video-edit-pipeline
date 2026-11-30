@@ -633,6 +633,8 @@ Pushing to `main` deploys only the workers whose folder changed. A single `cloud
 ### One-time setup
 
 1. In the console: **Cloud Build → Repositories → Connect repository**, choose GitHub and install the Cloud Build app on this repository.
+**Shortcut:** after step 1, `scripts/create-build-triggers.sh` does steps 2 and 3 for all five workers (it can be re-run safely; existing triggers are skipped). Run it locally or in Cloud Shell.
+
 2. Grant the Cloud Build service account:
    * `roles/run.developer` on the project;
    * `roles/iam.serviceAccountUser` on the service accounts the jobs run as (the default Compute service account and `video-editor-orchestrator`).
