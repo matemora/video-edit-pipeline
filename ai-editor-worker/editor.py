@@ -10,13 +10,33 @@ PROJECT_NAME = os.environ.get("PROJECT_NAME")
 
 INPUT_PATH = "/tmp/transcription.json"
 OUTPUT_PATH = "/tmp/edit.json"
-MODELS = [
+# Lista padrão, usada quando GEMINI_MODELS não vem preenchida. Em produção o
+# ingest-service lê o models.json da pasta INPUT do Drive e manda a lista aqui.
+DEFAULT_MODELS = [
     "gemini-3.8-flash",
     "gemini-3.6-flash",
     "gemini-3.5-flash",
     "gemini-3.0-flash",
     "gemini-2.5-flash",
 ]
+
+
+def load_models():
+    """Lê GEMINI_MODELS: lista JSON (["a", "b"]) ou nomes separados por vírgula."""
+    raw = os.environ.get("GEMINI_MODELS", "").strip()
+    if not raw:
+        return DEFAULT_MODELS
+    if raw.startswith("["):
+        models = json.loads(raw)
+    else:
+        models = raw.split(",")
+    models = [str(model).strip() for model in models if str(model).strip()]
+    if not models:
+        raise ValueError("GEMINI_MODELS está vazia.")
+    return models
+
+
+MODELS = load_models()
 
 # Distância máxima (s) para encaixar um timestamp do modelo na palavra mais próxima.
 SNAP_TOLERANCE = 0.35
@@ -464,6 +484,7 @@ def main():
     print("🚀 AI Editor worker", flush=True)
     print(f"📁 Input: {input_uri}", flush=True)
     print(f"📄 Output: {output_uri}", flush=True)
+    print(f"🧠 Modelos (em ordem): {', '.join(MODELS)}", flush=True)
     download_from_gcs(input_uri, INPUT_PATH)
 
     with open(INPUT_PATH, "r", encoding="utf-8") as file:

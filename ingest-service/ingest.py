@@ -1,4 +1,5 @@
 
+import io
 import json
 import os
 import re
@@ -32,6 +33,10 @@ SYNC_REGION = "southamerica-east1"
 TRANSCRIPTION_REGION = "europe-west1"
 EDITOR_REGION = "southamerica-east1"
 RENDER_REGION = "southamerica-east1"
+
+# Arquivo opcional na pasta INPUT com a lista de modelos que o ai-editor tenta,
+# em ordem. Sem ele, o ai-editor usa a lista padrão do próprio código.
+MODELS_FILENAME = "models.json"
 
 
 # =========================
@@ -179,6 +184,44 @@ def download_drive_file(drive, file_id, destination):
 
         while not done:
             _, done = downloader.next_chunk()
+
+
+def load_models_config(drive, files):
+    """Lê o models.json do INPUT e devolve a lista de modelos, ou None se não existir.
+
+    Formatos aceitos: ["modelo-a", "modelo-b"] ou {"models": ["modelo-a", ...]}.
+    """
+    matches = [file for file in files if file["name"].lower() == MODELS_FILENAME]
+    if not matches:
+        print(f"Sem {MODELS_FILENAME} no INPUT; ai-editor usa a lista padrão.", flush=True)
+        return None
+    if len(matches) > 1:
+        raise ValueError(f"Mais de um {MODELS_FILENAME} no INPUT; deixe apenas um.")
+
+    buffer = io.BytesIO()
+    downloader = MediaIoBaseDownload(buffer, drive.files().get_media(fileId=matches[0]["id"]))
+    done = False
+    while not done:
+        _, done = downloader.next_chunk()
+
+    try:
+        data = json.loads(buffer.getvalue().decode("utf-8-sig"))
+    except ValueError as error:
+        raise ValueError(f"{MODELS_FILENAME} não é um JSON válido: {error}") from error
+
+    if isinstance(data, dict):
+        data = data.get("models")
+    if not isinstance(data, list) or not all(isinstance(model, str) for model in data):
+        raise ValueError(
+            f'{MODELS_FILENAME} deve ser uma lista de nomes, ex.: ["gemini-2.5-flash"], '
+            'ou {"models": [...]}.'
+        )
+    models = [model.strip() for model in data if model.strip()]
+    if not models:
+        raise ValueError(f"{MODELS_FILENAME} não tem nenhum modelo.")
+
+    print(f"Modelos do {MODELS_FILENAME}: {', '.join(models)}", flush=True)
+    return models
 
 
 def upload_inputs(drive, storage_client, basename, package):
@@ -372,7 +415,7 @@ def run_job(
     )
 
 
-def run_pipeline(credentials, storage_client, basename, package):
+def run_pipeline(credentials, storage_client, basename, package, models=None):
     prefix = f"gs://{BUCKET_NAME}"
     is_multi_take = "takes" in package
 
@@ -407,7 +450,10 @@ def run_pipeline(credentials, storage_client, basename, package):
     if object_exists(storage_client, edit_object):
         print("⏭️ Edição por IA já concluída; pulando.", flush=True)
     else:
-        run_job(credentials, "ai-editor-worker", EDITOR_REGION, {"PROJECT_NAME": basename})
+        editor_env = {"PROJECT_NAME": basename}
+        if models:
+            editor_env["GEMINI_MODELS"] = json.dumps(models)
+        run_job(credentials, "ai-editor-worker", EDITOR_REGION, editor_env)
 
     final_object = f"final/{basename}/final.mp4"
     if object_exists(storage_client, final_object):
@@ -505,7 +551,7 @@ def publish_final(drive, storage_client, basename, replace_existing,
 # =========================
 
 
-def process_package(credentials, drive, upload_drive, storage_client, basename, package):
+def process_package(credentials, drive, upload_drive, storage_client, basename, package, models=None):
     is_multi_take = "takes" in package
     if is_multi_take:
         valid = bool(package["takes"]) and all(take.get("video") for take in package["takes"])
@@ -542,7 +588,7 @@ def process_package(credentials, drive, upload_drive, storage_client, basename, 
         publish_outputs(upload_drive, storage_client, basename, replace_existing=False)
         return
 
-    run_pipeline(credentials, storage_client, basename, package)
+    run_pipeline(credentials, storage_client, basename, package, models)
     # Render novo: substitui a versão anterior no Drive, se houver.
     publish_outputs(upload_drive, storage_client, basename, replace_existing=True)
     print(f"\nProjeto {basename} concluído!", flush=True)
@@ -575,6 +621,7 @@ def main():
         flush=True,
     )
 
+    models = load_models_config(drive, files)
     packages = group_packages(files)
 
     if not packages:
@@ -590,6 +637,7 @@ def main():
                 storage_client,
                 basename,
                 package,
+                models,
             )
         except Exception as error:
             print(
