@@ -255,6 +255,16 @@ Example:
 
 This file is the **edit decision list** for the renderer.
 
+### Choosing the Gemini models
+
+The models the AI Editor tries, in order, live in a `models.json` file in the Drive **INPUT** folder, so they can change without a redeploy:
+
+```json
+["gemini-3.8-flash", "gemini-3.5-flash", "gemini-2.5-flash"]
+```
+
+(`{"models": [...]}` is also accepted.) The ingest service reads it on each run and passes it to the AI Editor as `GEMINI_MODELS`. If a model fails or returns an unusable answer, the next one is tried. Without the file, the AI Editor uses the default list in `editor.py`; an invalid file stops the ingest with an error. For local runs, set `GEMINI_MODELS` yourself (a JSON list or comma-separated names).
+
 Output:
 
 ```text
